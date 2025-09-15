@@ -40,6 +40,7 @@ model OTP {
   id        Int      @id @default(autoincrement())
   code      String   
   expiry    DateTime 
+  referenceId String   @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   userEmail String   @unique
