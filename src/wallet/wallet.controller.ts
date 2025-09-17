@@ -3,12 +3,14 @@ import {
   Controller,
   Get,
   Post,
+  Query,
   Request,
   UseGuards,
   ValidationPipe,
 } from '@nestjs/common';
 import { WalletService } from './wallet.service';
 import {
+  CreditTransactionDto,
   CreditWalletDto,
   TransactionResponseDto,
   TransferFundsDto,
@@ -17,13 +19,15 @@ import {
 import {
   ApiBearerAuth,
   ApiOperation,
+  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from 'src/auth/gaurd/jwt-auth.guards';
+import { Decimal } from '@prisma/client/runtime/library';
 
 @ApiTags('Wallets')
-@ApiBearerAuth()
+@ApiBearerAuth('access-token')
 @UseGuards(JwtAuthGuard)
 @Controller('wallet')
 export class WalletController {
@@ -35,7 +39,9 @@ export class WalletController {
     description: 'Wallet created successfully',
     type: WalletResponseDto,
   })
-  async createWallet(@Request() req): Promise<WalletResponseDto> {
+  async createWallet(
+    @Request() req,
+  ): Promise<{ accountNumber: string; balance: Decimal; userId: number }> {
     return this.walletService.createWallet(req.user.id);
   }
 
@@ -67,7 +73,7 @@ export class WalletController {
   async creditWallet(
     @Body(ValidationPipe) creditWalletDto: CreditWalletDto,
     @Request() req,
-  ): Promise<TransactionResponseDto> {
+  ): Promise<CreditTransactionDto | undefined> {
     return this.walletService.creditWallet(req.user.id, creditWalletDto);
   }
 
@@ -77,49 +83,29 @@ export class WalletController {
     description:
       'Transfers funds from one wallet to another. Maximum single transfer: $100,000. Source wallet must belong to authenticated user.',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Transfer completed successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        status: { type: 'string', example: 'success' },
-        message: { type: 'string', example: 'Transfer completed successfully' },
-        transactionId: { type: 'string', example: 'TXN123456789' },
-        fromAccount: {
-          type: 'object',
-          properties: {
-            accountNumber: { type: 'string', example: 'ACC001234567890' },
-            newBalance: { type: 'number', example: 1450.75 },
-          },
-        },
-        toAccount: {
-          type: 'object',
-          properties: {
-            accountNumber: { type: 'string', example: 'ACC009876543210' },
-            newBalance: { type: 'number', example: 550.25 },
-          },
-        },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 400,
-    description:
-      'Bad Request - Insufficient funds, invalid amount, or same account transfer',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Source or destination wallet not found',
-  })
   async transferFunds(
     @Body(ValidationPipe) transferFundsDto: TransferFundsDto,
     @Request() req,
   ) {
     return this.walletService.transferFunds(req.user.id, transferFundsDto);
+  }
+  @Get('transactions')
+  @ApiOperation({
+    summary: 'Get All Transactions',
+    description:
+      'Retrieves all transactions (debit and credit) for a specified wallet account number belonging to the authenticated user.',
+  })
+  @ApiQuery({
+    name: 'acc',
+    required: true,
+    type: String,
+    description: 'Wallet account number (10–20 digits)',
+    example: '1234567890',
+  })
+  async getAllTransactions(
+    @Request() req,
+    @Query('acc') accountNumber,
+  ): Promise<TransactionResponseDto[]> {
+    return this.walletService.getTransactionHistory(req.user.id, accountNumber);
   }
 }

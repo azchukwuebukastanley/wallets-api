@@ -12,7 +12,7 @@ const options = new DocumentBuilder()
       type: 'http',
       scheme: 'bearer',
       bearerFormat: 'JWT',
-      description: 'Enter `Bearer <JWT>` to authenticate.',
+      description: 'Enter `<JWT>` to authenticate.',
     },
     'access-token',
   )
@@ -21,7 +21,10 @@ const options = new DocumentBuilder()
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const document = SwaggerModule.createDocument(app, options);
-  SwaggerModule.setup('api', app, document);
+
+  SwaggerModule.setup('api', app, document, {
+    swaggerOptions: { persistAuthorization: true },
+  });
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -30,6 +33,7 @@ async function bootstrap() {
       transform: true,
     }),
   );
+
   app.enableCors();
   await app.listen(process.env.PORT ?? 3000);
 }

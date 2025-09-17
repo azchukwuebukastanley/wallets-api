@@ -6,14 +6,12 @@
 
 generator client {
   provider = "prisma-client-js"
-  output   = "../generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
-
 
 model User {
   id        Int      @id @default(autoincrement())
@@ -27,22 +25,75 @@ model User {
 }
 
 model Wallet {
-  id           Int      @id @default(autoincrement())
-  accountNumber String  @unique                  
-  balance      Float    @default(0)
-  userId       Int
-  user         User     @relation(fields: [userId], references: [id])
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id            Int         @id @default(autoincrement())
+  accountNumber String      @unique                  
+  balance       Decimal     @default(0) @db.Decimal(15, 2)
+  version       Int         @default(0) // Optimistic locking
+  status        WalletStatus @default(ACTIVE)
+  userId        Int
+  user          User        @relation(fields: [userId], references: [id])
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  
+  // Relations for transaction history
+  debitTransactions  Transaction[] @relation("DebitWallet")
+  creditTransactions Transaction[] @relation("CreditWallet")
+}
+
+model Transaction {
+  id              Int             @id @default(autoincrement())
+  referenceId     String          @unique @default(uuid()) // Idempotency key
+  type            TransactionType
+  amount          Decimal         @db.Decimal(15, 2)
+  description     String?
+  status          TransactionStatus @default(PENDING)
+  
+  // For transfers
+  debitWalletId   Int?
+  creditWalletId  Int?
+  debitWallet     Wallet?         @relation("DebitWallet", fields: [debitWalletId], references: [id])
+  creditWallet    Wallet?         @relation("CreditWallet", fields: [creditWalletId], references: [id])
+  
+  // Balance snapshots for audit
+  debitBalanceBefore  Decimal?    @db.Decimal(15, 2)
+  debitBalanceAfter   Decimal?    @db.Decimal(15, 2)
+  creditBalanceBefore Decimal?    @db.Decimal(15, 2)
+  creditBalanceAfter  Decimal?    @db.Decimal(15, 2)
+  
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  
+  @@index([referenceId])
+  @@index([debitWalletId])
+  @@index([creditWalletId])
 }
 
 model OTP {
-  id        Int      @id @default(autoincrement())
-  code      String   
-  expiry    DateTime 
+  id          Int      @id @default(autoincrement())
+  code        String   
+  expiry      DateTime 
   referenceId String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  userEmail String   @unique
-  user      User     @relation(fields: [userEmail], references: [email])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  userEmail   String   @unique
+  user        User     @relation(fields: [userEmail], references: [email])
+}
+
+enum WalletStatus {
+  ACTIVE
+  FROZEN
+  CLOSED
+}
+
+enum TransactionType {
+  CREDIT
+  DEBIT
+  TRANSFER
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REVERSED
 }

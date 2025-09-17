@@ -1,6 +1,17 @@
-import { IsNotEmpty, IsNumber, IsString, Min, Max } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsNumber,
+  IsString,
+  Min,
+  Max,
+  IsOptional,
+  IsPositive,
+  IsUUID,
+  Matches,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
+import { Decimal } from '@prisma/client/runtime/library';
 
 export class CreditWalletDto {
   @ApiProperty({
@@ -12,7 +23,8 @@ export class CreditWalletDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0.01)
   @Max(1000000)
-  @Type(() => Number)
+  @Transform(({ value }) => parseFloat(value))
+  @IsPositive()
   amount: number;
 
   @ApiProperty({
@@ -22,6 +34,32 @@ export class CreditWalletDto {
   @IsString()
   @IsNotEmpty()
   accountNumber: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsUUID()
+  idempotencyKey?: string;
+}
+export class DebitWalletDto {
+  @IsString()
+  accountNumber: string;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsPositive()
+  @Min(0.01)
+  @Transform(({ value }) => parseFloat(value))
+  amount: number;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsUUID()
+  idempotencyKey?: string;
 }
 
 export class TransferFundsDto {
@@ -48,34 +86,108 @@ export class TransferFundsDto {
   })
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0.01)
-  @Type(() => Number)
+  @Transform(({ value }) => parseFloat(value))
   amount: number;
+
+  @ApiProperty({
+    description: 'Description of the transfer',
+    example: 'Payment for services',
+    minimum: 0.01,
+  })
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @ApiProperty({
+    description: 'indempotency key to prevent duplicate transactions',
+    example: 50.0,
+    minimum: 0.01,
+  })
+  @IsOptional()
+  @IsUUID()
+  idempotencyKey?: string;
+}
+
+export class TransactionResponseDto {
+  @ApiProperty({ example: 1 })
+  id: number;
+
+  @ApiProperty({ example: 'uuid-reference-123' })
+  referenceId: string;
+
+  @ApiProperty({ enum: ['CREDIT', 'DEBIT', 'TRANSFER'] })
+  type: string;
+
+  @ApiProperty({ example: 100.5 })
+  amount: Decimal;
+
+  @ApiProperty({ example: 'Payment for order 123', required: false })
+  description: string | null;
+
+  @ApiProperty({ enum: ['PENDING', 'COMPLETED', 'FAILED', 'REVERSED'] })
+  status: string;
+
+  @ApiProperty({ example: 1, nullable: true })
+  debitWalletId: number | null;
+
+  @ApiProperty({ example: 2, nullable: true })
+  creditWalletId: number | null;
+
+  @ApiProperty({ example: '2025-09-17T12:34:56.000Z' })
+  createdAt: Date;
+
+  @ApiProperty({ example: '2025-09-17T12:34:56.000Z' })
+  updatedAt: Date;
 }
 
 export class WalletResponseDto {
   @ApiProperty({ example: 1 })
   id: number;
 
-  @ApiProperty({ example: '0987654321' })
+  @ApiProperty({ example: '1234567890' })
   accountNumber: string;
 
-  @ApiProperty({ example: 1500.75 })
-  balance: number;
+  @ApiProperty({ example: 2500.75 })
+  balance: Decimal;
 
-  @ApiProperty({ example: '2023-09-15T10:30:00.000Z' })
-  createdAt: Date;
+  @ApiProperty({ example: 0 })
+  version: number;
 
-  @ApiProperty({ example: '2023-09-15T10:30:00.000Z' })
-  updatedAt: Date;
-}
-
-export class TransactionResponseDto {
-  @ApiProperty({ example: 'success' })
+  @ApiProperty({ enum: ['ACTIVE', 'FROZEN', 'CLOSED'] })
   status: string;
 
-  @ApiProperty({ example: 'Success' })
+  @ApiProperty({ example: 1 })
+  userId: number;
+
+  @ApiProperty({ example: '2025-09-17T12:34:56.000Z' })
+  createdAt: Date;
+
+  @ApiProperty({ example: '2025-09-17T12:34:56.000Z' })
+  updatedAt: Date;
+
+  @ApiProperty({ type: [TransactionResponseDto] })
+  debitTransactions: TransactionResponseDto[];
+
+  @ApiProperty({ type: [TransactionResponseDto] })
+  creditTransactions: TransactionResponseDto[];
+}
+
+export class CreditTransactionDto {
+  @ApiProperty({ example: 'SUCCESS' })
+  status: string;
+
+  @ApiProperty({ example: 1 })
+  transactionId: string | null;
+
+  @ApiProperty({ example: 1 })
   message: string;
 
-  @ApiProperty({ example: 1450.75 })
+  @ApiProperty({ example: 2 })
   newBalance: number;
+
+  @ApiProperty({ example: '2025-09-17T12:34:56.000Z' })
+  previousBalance: number;
+
+  @ApiProperty({ example: '2025-09-17T12:34:56.000Z' })
+  date: Date;
 }
