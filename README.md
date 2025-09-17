@@ -1,98 +1,191 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+Perfect 👍 — thanks for sharing the service and controllers. Here’s a **showcase-style README** you can drop into your repo. I wrote it as if you’re presenting the project to other developers, not as an assignment.
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+---
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+# Wallet System API
 
-## Description
+A secure and extensible wallet management system built with **NestJS**, **Prisma ORM**, and **PostgreSQL**.
+It provides wallet creation, credit, debit, transfers, and transaction history with strong guarantees against race conditions, balance inconsistencies, and replay attacks.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+The project also includes a complete authentication flow with **email + password login** and **OTP-based email verification** for added security.
 
-## Project setup
+---
+
+## 🚀 Features
+
+- **User Authentication**
+  - Signup with email and password
+  - Login with JWT-based authentication
+  - Email verification via OTP (configurable to skip for flexibility)
+
+- **Wallet Management**
+  - Create wallets tied to authenticated users
+  - Retrieve all wallets for a user
+  - View balances and recent transactions
+
+- **Transactions**
+  - Credit and debit operations with idempotency support
+  - Safe fund transfers between wallets
+  - Transaction history with before/after balance snapshots
+  - Built-in maximum wallet balance checks
+
+- **Security Highlights**
+  - JWT authentication and bearer tokens for all wallet endpoints
+  - OTP verification flow to prevent unauthorized signups
+  - Idempotency keys to prevent duplicate credits/debits
+  - Database row locking (`SELECT … FOR UPDATE`) + optimistic locking (`version`) to prevent race conditions
+  - Strict transaction isolation level (`Serializable`) to guard against write skew
+  - Retry mechanism with exponential backoff to handle serialization/deadlock errors safely
+  - Maximum wallet balance limits to prevent overflow / abuse
+  - Deterministic wallet locking order on transfers to prevent deadlocks
+  - Input validation with `class-validator` + global `ValidationPipe`
+  - Secure password handling (hashing in the auth layer)
+  - CORS enabled, with Swagger UI supporting bearer tokens
+
+---
+
+## 🔄 Application Flow
+
+1. **Signup**
+   A new user signs up with their email and password. An OTP is sent to their email address.
+   (There’s a flag in the system to skip OTP verification if needed, useful for testing or trusted flows.)
+
+2. **Email Verification**
+   The user submits the OTP to verify their email. Once verified, they can log in.
+
+3. **Login**
+   The user logs in with email and password. A JWT is issued for authentication.
+
+4. **Wallet Operations**
+   - Create a wallet after authentication.
+   - Credit, debit, or transfer funds between wallets.
+   - Check balances and view recent transactions.
+
+All wallet operations require the user to be authenticated with a valid bearer token.
+
+---
+
+## 🛡️ Security in Depth
+
+- **Authentication Guard**: All wallet endpoints are protected by `JwtAuthGuard`.
+- **Bearer Tokens**: Swagger UI and API calls must pass `Authorization: Bearer <jwt>`.
+- **OTP Verification**: Prevents fraudulent signups; OTP expiry configurable with environment variables.
+- **Idempotency Keys**: Ensures duplicate requests (e.g., network retries) don’t double-credit or debit a wallet.
+- **Pessimistic Locking**: `SELECT … FOR UPDATE` ensures only one transaction modifies a wallet row at a time.
+- **Optimistic Locking**: Wallets include a `version` field; updates check the version to detect concurrent modifications.
+- **Serializable Transactions**: Strongest isolation level to prevent anomalies across concurrent operations.
+- **Deadlock Avoidance**: Transfers acquire locks in a deterministic order (sorted by account number / ID).
+- **Retries with Backoff**: Automatic retries on serialization/deadlock errors up to 3 times.
+- **Max Balance Enforcement**: Prevents exceeding defined wallet limits.
+- **Audit Trail**: Each transaction stores before/after balances for transparency and reconciliation.
+
+---
+
+## 📦 Installation
+
+### 1. Clone the repository
 
 ```bash
-$ npm install
+git clone https://github.com/yourusername/wallet-system.git
+cd wallet-system
 ```
 
-## Compile and run the project
+### 2. Install dependencies
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm install
 ```
 
-## Run tests
+### 3. Set up environment variables
+
+Create a `.env` file in the root:
+
+```env
+DATABASE_URL="postgresql://postgres:password123@localhost:5432/walletdb?schema=public"
+EMAIL_EXPIRY_MINUTES=5
+EMAIL_HOST=
+EMAIL_PORT=
+EMAIL_USER="username@yourdomain.ng"
+EMAIL_PASS=xxxxxx
+EMAIL_FROM="Wallet Api username@yourdomain.ng"
+OTP_EXPIRY_MIN=10
+SKIP_EMAIL_VERIFICATION=false
+JWT_SECRET="RandomSecret"
+```
+
+### 4. Database setup
+
+#### Option A: Local PostgreSQL
+
+- Install PostgreSQL and create a database called `walletdb`.
+- Run Prisma migrations:
+
+  ```bash
+  npx prisma migrate dev
+  ```
+
+#### Option B: Docker Compose (recommended)
+
+A `docker-compose.yml` file is included.
+Start PostgreSQL with:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+docker compose up -d
 ```
 
-## Deployment
+This sets up a ready-to-use PostgreSQL instance.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### 5. Generate Prisma client
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npx prisma generate
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+### 6. Start the application
 
-## Resources
+```bash
+npm run start:dev
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+---
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+## 📖 API Documentation
 
-## Support
+- Swagger UI is available at: [http://localhost:3000/api](http://localhost:3000/api)
+- Authorize with your JWT by clicking the **Authorize** button and pasting your token.
+- All endpoints include detailed request/response schemas.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+---
 
-## Stay in touch
+## 🧪 Testing
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+You can test the flow manually through Swagger UI:
 
-## License
+1. **Signup**: `POST /auth/signup` → Check your email for OTP (or skip if disabled).
+2. **Verify Email**: `POST /auth/validate-email` → Submit OTP.
+3. **Login**: `POST /auth/login` → Get JWT.
+4. **Authorize in Swagger**: Paste JWT into the lock icon.
+5. **Wallet Operations**: Try `POST /wallet/create`, `POST /wallet/credit`, etc.
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+---
+
+## 🛠️ Tech Stack
+
+- [NestJS](https://nestjs.com/) – Node.js framework
+- [Prisma](https://www.prisma.io/) – ORM
+- [PostgreSQL](https://www.postgresql.org/) – Database
+- [JWT](https://jwt.io/) – Authentication
+- [Class-Validator](https://github.com/typestack/class-validator) – Input validation
+- [Docker Compose](https://docs.docker.com/compose/) – Local DB setup
+- [Swagger](https://swagger.io/tools/swagger-ui/) – API documentation
+
+---
+
+## 🌟 Beyond Scope (Future Enhancements)
+
+- Add refresh tokens for longer sessions
+- Role-based access control (RBAC)
+- Scheduled jobs for transaction reconciliation
+- Notification service for completed transactions
+
+---

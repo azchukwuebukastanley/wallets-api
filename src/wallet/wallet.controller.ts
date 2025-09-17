@@ -10,14 +10,17 @@ import {
 } from '@nestjs/common';
 import { WalletService } from './wallet.service';
 import {
+  CreateWalletDto,
   CreditTransactionDto,
   CreditWalletDto,
   TransactionResponseDto,
   TransferFundsDto,
+  TransferResponseDto,
   WalletResponseDto,
 } from './dto/wallet.dto';
 import {
   ApiBearerAuth,
+  ApiOkResponse,
   ApiOperation,
   ApiQuery,
   ApiResponse,
@@ -37,7 +40,7 @@ export class WalletController {
   @ApiResponse({
     status: 201,
     description: 'Wallet created successfully',
-    type: WalletResponseDto,
+    type: CreateWalletDto,
   })
   async createWallet(
     @Request() req,
@@ -68,7 +71,7 @@ export class WalletController {
   @ApiResponse({
     status: 200,
     description: 'Wallet credited successfully',
-    type: TransactionResponseDto,
+    type: CreditTransactionDto,
   })
   async creditWallet(
     @Body(ValidationPipe) creditWalletDto: CreditWalletDto,
@@ -82,6 +85,10 @@ export class WalletController {
     summary: 'Transfer funds between accounts',
     description:
       'Transfers funds from one wallet to another. Maximum single transfer: $100,000. Source wallet must belong to authenticated user.',
+  })
+  @ApiOkResponse({
+    description: 'Funds transferred successfully',
+    type: TransferResponseDto,
   })
   async transferFunds(
     @Body(ValidationPipe) transferFundsDto: TransferFundsDto,

@@ -192,3 +192,92 @@ export class CreditTransactionDto {
   @ApiProperty({ example: '2025-09-17T12:34:56.000Z' })
   date: Date;
 }
+
+export class CreateWalletDto {
+  @ApiProperty({
+    description: 'Unique identifier for the account',
+  })
+  id: number;
+
+  @ApiProperty({
+    description: 'Bank account number',
+  })
+  accountNumber: string;
+
+  @ApiProperty({
+    description: 'Account balance (stored as string)',
+  })
+  balance: string;
+
+  @ApiProperty({
+    description: 'Entity version for optimistic locking',
+  })
+  version: number;
+
+  @ApiProperty({
+    example: 'ACTIVE',
+    description: 'Current account status',
+  })
+  status: string;
+
+  @ApiProperty()
+  userId: number;
+
+  @ApiProperty()
+  createdAt: string;
+
+  @ApiProperty()
+  updatedAt: string;
+}
+
+export class AccountBalanceDto {
+  @ApiProperty({
+    example: '3961198258',
+    description: 'Bank account number',
+  })
+  accountNumber: string;
+
+  @ApiProperty({
+    example: 950,
+    description: 'New balance of the account after the transaction',
+  })
+  newBalance: number;
+
+  @ApiProperty({
+    example: 1000,
+    description: 'Previous balance of the account before the transaction',
+  })
+  previousBalance: number;
+}
+
+export class TransferResponseDto {
+  @ApiProperty({
+    example: 'success',
+    description: 'Indicates whether the transfer was successful or failed',
+  })
+  status: string;
+
+  @ApiProperty({
+    example: 'Transfer completed successfully',
+    description: 'Message describing the transfer result',
+  })
+  message: string;
+
+  @ApiProperty({
+    example: 'd1f8b1a2-0a4f-47f7-a981-2d1e8c1b0a45',
+    description: 'Unique transaction identifier (idempotency key)',
+  })
+  transactionId: string;
+
+  @ApiProperty({
+    type: AccountBalanceDto,
+    description: 'Details of the source account after the transfer',
+  })
+  fromAccount: AccountBalanceDto;
+
+  @ApiProperty({
+    type: AccountBalanceDto,
+    description: 'Details of the destination account after the transfer',
+  })
+  toAccount: AccountBalanceDto;
+}
