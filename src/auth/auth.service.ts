@@ -64,6 +64,39 @@ export class AuthService {
     };
   }
 
+  async login(signupDto: SignupDto): Promise<any> {
+    const { email, password } = signupDto;
+
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (!existingUser) {
+      throw new ConflictException('No User with this email already exists');
+    }
+
+    var success = await bcrypt.compare(password, existingUser.password);
+    if (!success) throw new UnauthorizedException('Invalid credentials');
+
+    const payload = {
+      sub: existingUser.id,
+      email: existingUser.email,
+      pubId: existingUser.pubId,
+    };
+    const accessToken = this.jwtService.sign(payload);
+
+    return {
+      message: 'User Logged in successfully.',
+      accessToken,
+      user: {
+        id: existingUser.id,
+        pubId: existingUser.pubId,
+        email: existingUser.email,
+        createdAt: existingUser.createdAt,
+      },
+    };
+  }
+
   async validateEmail(
     validateEmailDto: ValidateEmailDto,
   ): Promise<ValidateEmailResponseDto> {

@@ -28,6 +28,18 @@ export class AuthController {
     return this.authService.signup(signupDto);
   }
 
+  @Post('login')
+  @ApiOperation({ summary: 'Log in user and send OTP to email' })
+  @ApiOkResponse({
+    description: 'Log in successfully',
+    type: SignupResponseDto,
+  })
+  async login(
+    @Body(ValidationPipe) signupDto: SignupDto,
+  ): Promise<SignupResponseDto> {
+    return this.authService.login(signupDto);
+  }
+
   @Post('validate-email')
   @ApiOperation({ summary: 'Signup user and send OTP to email' })
   @ApiOkResponse({ description: 'OTP sent', type: ValidateEmailResponseDto })

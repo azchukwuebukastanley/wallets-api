@@ -4,6 +4,7 @@ import { AppService } from './app.service';
 import { PrismaModule } from 'prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { ConfigModule } from '@nestjs/config';
+import { WalletModule } from './wallet/wallet.module';
 import { JwtStrategy } from './auth/passport/jwt.service';
 import { validateEnv } from './utils';
 
@@ -11,6 +12,7 @@ import { validateEnv } from './utils';
   imports: [
     PrismaModule,
     AuthModule,
+    WalletModule,
     ConfigModule.forRoot({
       isGlobal: true,
       validate: validateEnv,
