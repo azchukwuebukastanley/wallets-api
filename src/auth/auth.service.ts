@@ -32,9 +32,8 @@ export class AuthService {
       where: { email },
     });
 
-    if (existingUser) {
+    if (existingUser)
       throw new ConflictException('User with this email already exists');
-    }
 
     const saltRounds = 12;
     const hashedPassword = await bcrypt.hash(password, saltRounds);
@@ -46,6 +45,16 @@ export class AuthService {
       },
     });
     const { code, referenceId } = await this.otpService.createOtp(email);
+
+    if (
+      process.env.SKIP_EMAIL_VERIFICATION === 'true' ||
+      signupDto.skipEmailVerification
+    ) {
+      return {
+        message: `User created successfully, your code is ${code}`,
+        referenceId,
+      };
+    }
 
     try {
       await this.emailService.sendOtpEmail(email, code, referenceId);
@@ -63,16 +72,54 @@ export class AuthService {
       referenceId,
     };
   }
-
-  async login(signupDto: SignupDto): Promise<any> {
+  async resendVerificationMail(signupDto: SignupDto): Promise<any> {
     const { email, password } = signupDto;
-
     const existingUser = await this.prisma.user.findUnique({
       where: { email },
     });
 
+    if (!existingUser)
+      throw new ConflictException(
+        'No User with this email exists, signup first',
+      );
+
+    const success = await bcrypt.compare(password, existingUser.password);
+    if (!success) throw new UnauthorizedException('Invalid credentials');
+
+    await this.prisma.oTP.deleteMany({ where: { userEmail: email } });
+
+    const { code, referenceId } = await this.otpService.createOtp(email);
+
+    if (
+      process.env.SKIP_EMAIL_VERIFICATION === 'true' ||
+      signupDto.skipEmailVerification
+    ) {
+      return {
+        message: `User created successfully, your code is ${code}`,
+        referenceId,
+      };
+    }
+    try {
+      await this.emailService.sendOtpEmail(email, code, referenceId);
+    } catch (error) {
+      await this.prisma.oTP.deleteMany({ where: { userEmail: email } });
+    }
+    return {
+      message: 'Verification code sent successfully to your email',
+      referenceId,
+    };
+  }
+  async login(signupDto: SignupDto): Promise<any> {
+    const { email, password } = signupDto;
+
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email, isVerified: true },
+    });
+
     if (!existingUser) {
-      throw new ConflictException('No User with this email already exists');
+      throw new ConflictException(
+        'No User with this email already exists (or not verified)',
+      );
     }
 
     var success = await bcrypt.compare(password, existingUser.password);
@@ -111,6 +158,11 @@ export class AuthService {
     }
 
     await this.otpService.validateOtp(email, refId, otpCode);
+
+    await this.prisma.user.update({
+      where: { email },
+      data: { isVerified: true },
+    });
 
     const payload = {
       sub: user.id,

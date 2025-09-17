@@ -37,7 +37,7 @@ export class EmailService {
           </div>
           
           <p><strong>Reference ID:</strong> ${referenceId}</p>
-          <p style="color: #666;">This code will expire in 10 minutes.</p>
+          <p style="color: #666;">This 'code' will expire in ${process.env.OTP_EXPIRY_MIN} minutes.</p>
           <p style="color: #666;">If you didn't request this verification, please ignore this email.</p>
           
           <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">

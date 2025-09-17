@@ -19,6 +19,7 @@ import {
   WalletStatus,
 } from '../prisma.enums';
 import { Decimal } from '@prisma/client/runtime/library';
+import { v4 as uuidv4 } from 'uuid';
 
 @Injectable()
 export class WalletService {
@@ -36,12 +37,12 @@ export class WalletService {
     return `${timestamp}${random}`;
   }
 
-  private generateIdempotencyKey(): string {
-    return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-  }
-
   private toDecimal(amount: number): Decimal {
     return new Decimal(amount.toFixed(2));
+  }
+
+  generateUUID(): string {
+    return uuidv4();
   }
 
   private async executeWithRetry<T>(
@@ -135,7 +136,7 @@ export class WalletService {
   async creditWallet(userId: number, creditWalletDto: CreditWalletDto) {
     const { accountNumber, amount, description, idempotencyKey } =
       creditWalletDto;
-    const finalIdempotencyKey = idempotencyKey || this.generateIdempotencyKey();
+    const finalIdempotencyKey = idempotencyKey || this.generateUUID();
     const decimalAmount = this.toDecimal(amount);
 
     // Check for existing transaction with same idempotency key
@@ -246,7 +247,7 @@ export class WalletService {
   async debitWallet(userId: number, debitWalletDto: DebitWalletDto) {
     const { accountNumber, amount, description, idempotencyKey } =
       debitWalletDto;
-    const finalIdempotencyKey = idempotencyKey || this.generateIdempotencyKey();
+    const finalIdempotencyKey = idempotencyKey || this.generateUUID();
     const decimalAmount = this.toDecimal(amount);
 
     // Check for existing transaction
@@ -353,7 +354,7 @@ export class WalletService {
       description,
       idempotencyKey,
     } = transferFundsDto;
-    const finalIdempotencyKey = idempotencyKey || this.generateIdempotencyKey();
+    const finalIdempotencyKey = idempotencyKey || this.generateUUID();
     const decimalAmount = this.toDecimal(amount);
 
     if (fromAccountNumber === toAccountNumber) {

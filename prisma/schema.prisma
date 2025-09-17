@@ -22,6 +22,7 @@ model User {
   updatedAt DateTime @updatedAt
   wallets   Wallet[]
   otp       OTP?   
+  isVerified Boolean @default(false)
 }
 
 model Wallet {

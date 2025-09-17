@@ -1,10 +1,12 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, OmitType } from '@nestjs/swagger';
 import {
   IsEmail,
   IsNotEmpty,
   IsString,
   MinLength,
   IsUUID,
+  IsBoolean,
+  IsOptional,
 } from 'class-validator';
 
 export class SignupDto {
@@ -18,7 +20,16 @@ export class SignupDto {
   @MinLength(6)
   @ApiProperty()
   password: string;
+
+  @IsBoolean()
+  @IsOptional()
+  @ApiProperty({ required: false, default: false })
+  skipEmailVerification?: boolean;
 }
+
+export class LoginDto extends OmitType(SignupDto, [
+  'skipEmailVerification',
+] as const) {}
 
 export class ValidateEmailDto {
   @IsEmail()

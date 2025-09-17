@@ -99,9 +99,10 @@ export class TransferFundsDto {
   description?: string;
 
   @ApiProperty({
-    description: 'indempotency key to prevent duplicate transactions',
-    example: 50.0,
-    minimum: 0.01,
+    description:
+      'indempotency key to prevent duplicate transactions (optional) but advisable',
+    example: 'f254aaab-eef6-4988-a1c6-ae1be99f6bdf',
+    required: false,
   })
   @IsOptional()
   @IsUUID()

@@ -89,6 +89,7 @@ export class WalletController {
   ) {
     return this.walletService.transferFunds(req.user.id, transferFundsDto);
   }
+
   @Get('transactions')
   @ApiOperation({
     summary: 'Get All Transactions',
@@ -107,5 +108,15 @@ export class WalletController {
     @Query('acc') accountNumber,
   ): Promise<TransactionResponseDto[]> {
     return this.walletService.getTransactionHistory(req.user.id, accountNumber);
+  }
+
+  @Get('uuid')
+  @ApiOperation({
+    summary: 'Get UUID',
+    description:
+      'Generates and retrieves a new UUID (Can be used for transactions)',
+  })
+  generateUUID(): { uuid: string } {
+    return { uuid: this.walletService.generateUUID() };
   }
 }

@@ -20,7 +20,9 @@ export class OtpService {
     const code = this.generateOtpCode();
     const referenceId = this.generateReferenceId();
     const expiry = new Date();
-    expiry.setMinutes(expiry.getMinutes() + 10);
+    expiry.setMinutes(
+      expiry.getMinutes() + parseInt(process.env.OTP_EXPIRY_MIN!),
+    );
 
     await this.prisma.oTP.deleteMany({
       where: { userEmail: email },
